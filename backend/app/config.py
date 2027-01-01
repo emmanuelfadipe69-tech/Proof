@@ -1,12 +1,13 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
-load_dotenv(ROOT_DIR / ".env")
+load_dotenv(ROOT_DIR / ".env", override=False)
+load_dotenv(ROOT_DIR / "backend" / ".env", override=False)
 
 
 def _boolean_env(name: str, default: bool) -> bool:
@@ -22,6 +23,8 @@ class Settings:
     secret_key: str
     cors_origins: tuple[str, ...]
     session_https_only: bool
+    supabase_url: str | None = None
+    supabase_key: str | None = field(default=None, repr=False)
 
 
 def get_settings() -> Settings:
@@ -44,6 +47,8 @@ def get_settings() -> Settings:
         secret_key=secret_key,
         cors_origins=tuple(origin.strip() for origin in origins.split(",") if origin.strip()),
         session_https_only=_boolean_env("SESSION_HTTPS_ONLY", False),
+        supabase_url=os.getenv("SUPABASE_URL", "").strip() or None,
+        supabase_key=os.getenv("SUPABASE_KEY", "").strip() or None,
     )
 
 
