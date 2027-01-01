@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { FileText, Image, Link2, Plus, Send } from 'lucide-react';
+import { FileText, Image, Link2, Plus, Search, Send } from 'lucide-react';
 import { api } from '../api';
 import { submitIntake } from '../services/intakeService';
+import { INVESTIGATION_STATUSES, investigationStatusLabel } from '../utils/investigations';
 import InvestigationDetail from './InvestigationDetail';
 import UnavailableState from './UnavailableState';
+
 
 const welcomeMessage = {
   id: 'intake-guidance',
@@ -29,25 +31,45 @@ export default function InvestigationWorkspace({ user }) {
   const [selected, setSelected] = useState(null);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState('');
+  const [historySearch, setHistorySearch] = useState('');
+  const [historyStatus, setHistoryStatus] = useState('');
+  const [historySort, setHistorySort] = useState('newest');
+  const [historyReload, setHistoryReload] = useState(0);
   const [detailLoading, setDetailLoading] = useState(false);
   const [attachmentOpen, setAttachmentOpen] = useState(false);
   const [health, setHealth] = useState('checking');
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedId = searchParams.get('investigation');
+  const hasHistoryFilters = Boolean(historySearch.trim() || historyStatus);
 
   useEffect(() => {
     let active = true;
-    setHistoryLoading(true);
-    api.listInvestigations()
-      .then((items) => {
-        if (active) setInvestigations(items);
+    const timeout = window.setTimeout(() => {
+      setHistoryLoading(true);
+      setHistoryError('');
+      api.listInvestigations({
+        search: historySearch,
+        status: historyStatus,
+        sort: historySort,
       })
-      .catch((requestError) => {
-        if (active) setHistoryError(requestError.message);
-      })
-      .finally(() => {
-        if (active) setHistoryLoading(false);
-      });
+        .then((items) => {
+          if (active) setInvestigations(items);
+        })
+        .catch((requestError) => {
+          if (active) setHistoryError(requestError.message);
+        })
+        .finally(() => {
+          if (active) setHistoryLoading(false);
+        });
+    }, historySearch ? 250 : 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
+  }, [user.id, historySearch, historyStatus, historySort, historyReload]);
+
+  useEffect(() => {
+    let active = true;
     api.health()
       .then(() => {
         if (active) setHealth('connected');
@@ -72,12 +94,9 @@ export default function InvestigationWorkspace({ user }) {
       .then((investigation) => {
         if (!active) return;
         setSelected(investigation);
-        setInvestigations((current) => {
-          const exists = current.some((item) => item.id === investigation.id);
-          return exists
-            ? current.map((item) => (item.id === investigation.id ? investigation : item))
-            : [investigation, ...current];
-        });
+        setInvestigations((current) => current.map((item) => (
+          item.id === investigation.id ? investigation : item
+        )));
       })
       .catch((requestError) => {
         if (active) setError(requestError.message);
@@ -89,6 +108,23 @@ export default function InvestigationWorkspace({ user }) {
       active = false;
     };
   }, [requestedId]);
+
+  function refreshHistory() {
+    setHistoryReload((current) => current + 1);
+  }
+
+  function handleInvestigationUpdated(updated) {
+    setSelected(updated);
+    setInvestigations((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+    refreshHistory();
+  }
+
+  function handleInvestigationDeleted(id) {
+    setSelected(null);
+    setInvestigations((current) => current.filter((item) => item.id !== id));
+    setSearchParams({});
+    refreshHistory();
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -110,11 +146,11 @@ export default function InvestigationWorkspace({ user }) {
           text: `Investigation received. "${created.title}" is saved privately with status "received". The research pipeline is not connected yet, so no evidence or findings have been generated.`,
         },
       ]);
-      setInvestigations((current) => [created, ...current.filter((item) => item.id !== created.id)]);
       setSelected(created);
       setInput('');
       setContext('');
       setSearchParams({ investigation: created.id });
+      refreshHistory();
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -209,12 +245,50 @@ export default function InvestigationWorkspace({ user }) {
             <h2 id="history-title">Your investigations</h2>
             {!historyLoading && <span className="badge">{investigations.length}</span>}
           </div>
+          <div className="history-controls">
+            <div className="field">
+              <label htmlFor="history-search">Search title or claim</label>
+              <div className="input-with-icon">
+                <Search size={16} aria-hidden="true" />
+                <input
+                  id="history-search"
+                  type="search"
+                  value={historySearch}
+                  onChange={(event) => setHistorySearch(event.target.value)}
+                  placeholder="Search saved investigations"
+                />
+              </div>
+            </div>
+            <div className="history-filter-row">
+              <div className="field">
+                <label htmlFor="history-status">Status</label>
+                <select id="history-status" value={historyStatus} onChange={(event) => setHistoryStatus(event.target.value)}>
+                  <option value="">All statuses</option>
+                  {INVESTIGATION_STATUSES.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="history-sort">Sort</label>
+                <select id="history-sort" value={historySort} onChange={(event) => setHistorySort(event.target.value)}>
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                </select>
+              </div>
+            </div>
+          </div>
           {historyLoading ? (
             <p className="hint" role="status">Loading your investigations…</p>
           ) : historyError ? (
-            <p role="alert" className="error">{historyError}</p>
+            <div className="history-error">
+              <p role="alert" className="error">{historyError}</p>
+              <button type="button" className="button button-secondary" onClick={refreshHistory}>Try again</button>
+            </div>
           ) : investigations.length === 0 ? (
-            <UnavailableState title="No investigations yet">Your first confirmed submission will appear here.</UnavailableState>
+            <UnavailableState title={hasHistoryFilters ? 'No matching investigations' : 'No investigations yet'}>
+              {hasHistoryFilters ? 'Try a different search or status filter.' : 'Your first confirmed submission will appear here.'}
+            </UnavailableState>
           ) : (
             <ul className="investigation-list">
               {investigations.map((item) => (
@@ -226,7 +300,7 @@ export default function InvestigationWorkspace({ user }) {
                     onClick={() => selectInvestigation(item.id)}
                   >
                     <strong>{item.title}</strong>
-                    <span>{item.status} · {item.visibility}</span>
+                    <span>{investigationStatusLabel(item.status)} · {item.visibility}</span>
                   </button>
                 </li>
               ))}
@@ -236,7 +310,14 @@ export default function InvestigationWorkspace({ user }) {
       </div>
 
       {detailLoading && <p className="hint" role="status">Loading investigation…</p>}
-      {selected && <InvestigationDetail investigation={selected} />}
+      {selected && (
+        <InvestigationDetail
+          key={selected.id}
+          investigation={selected}
+          onUpdated={handleInvestigationUpdated}
+          onDeleted={handleInvestigationDeleted}
+        />
+      )}
       {!selected && !detailLoading && !historyLoading && (
         <UnavailableState title="No investigation selected">Choose a saved investigation or submit a new claim above.</UnavailableState>
       )}

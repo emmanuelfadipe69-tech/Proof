@@ -45,6 +45,9 @@ class Investigation(Base):
     submission: Mapped["Submission"] = relationship(
         back_populates="investigation", uselist=False, cascade="all, delete-orphan"
     )
+    notes: Mapped[list["InvestigationNote"]] = relationship(
+        back_populates="investigation", cascade="all, delete-orphan"
+    )
 
 
 class Submission(Base):
@@ -60,3 +63,16 @@ class Submission(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     investigation: Mapped[Investigation] = relationship(back_populates="submission")
+
+
+class InvestigationNote(Base):
+    __tablename__ = "investigation_notes"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    investigation_id: Mapped[str] = mapped_column(
+        ForeignKey("investigations.id", ondelete="CASCADE"), index=True
+    )
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    investigation: Mapped[Investigation] = relationship(back_populates="notes")

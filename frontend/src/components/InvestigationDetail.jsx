@@ -1,16 +1,21 @@
 import { useState } from 'react';
 import { CalendarDays, Clock3, Hash } from 'lucide-react';
 import UnavailableState from './UnavailableState';
+import InvestigationManager from './InvestigationManager';
+import InvestigationNotes from './InvestigationNotes';
 import { formatDateTime } from '../utils/format';
+import { investigationStatusLabel } from '../utils/investigations';
 
 const tabs = [
   { id: 'overview', label: 'Overview' },
   { id: 'evidence', label: 'Evidence and sources' },
   { id: 'analysis', label: 'Calculations and gaps' },
+  { id: 'manage', label: 'Manage' },
+  { id: 'notes', label: 'Private notes' },
   { id: 'history', label: 'Update history' },
 ];
 
-export default function InvestigationDetail({ investigation }) {
+export default function InvestigationDetail({ investigation, onUpdated, onDeleted }) {
   const [activeTab, setActiveTab] = useState('overview');
   const submission = investigation.submission;
   const isReceived = investigation.status === 'received';
@@ -23,7 +28,7 @@ export default function InvestigationDetail({ investigation }) {
           <h2 id="investigation-detail-title">{investigation.title}</h2>
         </div>
         <div className="card-badges">
-          <span className="badge">{investigation.status}</span>
+          <span className="badge">{investigationStatusLabel(investigation.status)}</span>
           <span className="badge badge-neutral">{investigation.visibility}</span>
         </div>
       </header>
@@ -84,7 +89,7 @@ export default function InvestigationDetail({ investigation }) {
             )}
             <section className="detail-section">
               <h3>Investigation status</h3>
-              <p>{isReceived ? 'Received and awaiting processing. No research has started.' : `The backend reports status: ${investigation.status}.`}</p>
+              <p>{isReceived ? 'Received and awaiting processing. No research has started.' : `Current saved status: ${investigationStatusLabel(investigation.status)}. Status changes are manual and do not confirm that research occurred.`}</p>
             </section>
             <section className="detail-section">
               <h3>Submission integrity</h3>
@@ -108,6 +113,18 @@ export default function InvestigationDetail({ investigation }) {
             <UnavailableState title="No unresolved questions produced">Research questions will be recorded after the investigation pipeline is connected.</UnavailableState>
             <UnavailableState title="No methodology yet">No independent research methodology has been applied to this submission.</UnavailableState>
           </div>
+        )}
+
+        {activeTab === 'manage' && (
+          <InvestigationManager
+            investigation={investigation}
+            onUpdated={onUpdated}
+            onDeleted={onDeleted}
+          />
+        )}
+
+        {activeTab === 'notes' && (
+          <InvestigationNotes investigationId={investigation.id} />
         )}
 
         {activeTab === 'history' && (

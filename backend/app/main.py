@@ -24,14 +24,14 @@ app.add_middleware(
     secret_key=settings.secret_key,
     session_cookie="proof_session",
     max_age=14 * 24 * 60 * 60,
-    same_site="none",
-    https_only=True,
+    same_site="none" if settings.session_https_only else "lax",
+    https_only=settings.session_https_only,
 )
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_origins),
     allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type"],
 )
 app.include_router(auth.router, prefix="/api")

@@ -34,7 +34,19 @@ export const api = {
   register: (credentials) => request('/auth/register', jsonOptions('POST', credentials)),
   login: (credentials) => request('/auth/login', jsonOptions('POST', credentials)),
   logout: () => request('/auth/logout', { method: 'POST' }),
-  listInvestigations: () => request('/investigations'),
+  listInvestigations: (filters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.search?.trim()) params.set('search', filters.search.trim());
+    if (filters.status) params.set('status', filters.status);
+    if (filters.sort) params.set('sort', filters.sort);
+    const query = params.toString();
+    return request(`/investigations${query ? `?${query}` : ''}`);
+  },
   getInvestigation: (id) => request(`/investigations/${id}`),
   createInvestigation: (submission) => request('/investigations', jsonOptions('POST', submission)),
+  updateInvestigation: (id, changes) => request(`/investigations/${id}`, jsonOptions('PATCH', changes)),
+  updateInvestigationStatus: (id, status) => request(`/investigations/${id}/status`, jsonOptions('PATCH', { status })),
+  deleteInvestigation: (id) => request(`/investigations/${id}`, { method: 'DELETE' }),
+  listInvestigationNotes: (id) => request(`/investigations/${id}/notes`),
+  createInvestigationNote: (id, body) => request(`/investigations/${id}/notes`, jsonOptions('POST', { body })),
 };
