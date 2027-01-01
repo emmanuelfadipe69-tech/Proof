@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, String, Text
+from sqlalchemy import Date, DateTime, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -48,6 +48,9 @@ class Investigation(Base):
     notes: Mapped[list["InvestigationNote"]] = relationship(
         back_populates="investigation", cascade="all, delete-orphan"
     )
+    evidence: Mapped[list["Evidence"]] = relationship(
+        back_populates="investigation", cascade="all, delete-orphan"
+    )
 
 
 class Submission(Base):
@@ -76,3 +79,36 @@ class InvestigationNote(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     investigation: Mapped[Investigation] = relationship(back_populates="notes")
+
+
+class Evidence(Base):
+    __tablename__ = "evidence"
+    __table_args__ = (
+        UniqueConstraint(
+            "investigation_id", "source_url", name="uq_evidence_investigation_source"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    investigation_id: Mapped[str] = mapped_column(
+        ForeignKey("investigations.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(200))
+    publisher: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    source_url: Mapped[str] = mapped_column(String(2048))
+    publication_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    classification: Mapped[str] = mapped_column(String(32), default="unverified")
+    reliability_assessment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    verification_status: Mapped[str] = mapped_column(
+        String(32), default="not_reviewed"
+    )
+    private_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    origin: Mapped[str] = mapped_column(String(32), default="manual")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+    investigation: Mapped[Investigation] = relationship(back_populates="evidence")

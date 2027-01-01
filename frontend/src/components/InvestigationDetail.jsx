@@ -3,6 +3,7 @@ import { CalendarDays, Clock3, Hash } from 'lucide-react';
 import UnavailableState from './UnavailableState';
 import InvestigationManager from './InvestigationManager';
 import InvestigationNotes from './InvestigationNotes';
+import EvidenceManager from './EvidenceManager';
 import { formatDateTime } from '../utils/format';
 import { investigationStatusLabel } from '../utils/investigations';
 
@@ -100,11 +101,7 @@ export default function InvestigationDetail({ investigation, onUpdated, onDelete
         )}
 
         {activeTab === 'evidence' && (
-          <div className="detail-sections">
-            <UnavailableState title="No supporting evidence retrieved">The research pipeline is not connected yet, so no supporting evidence has been collected.</UnavailableState>
-            <UnavailableState title="No contradictory evidence retrieved">No counter-evidence search has run for this investigation.</UnavailableState>
-            <UnavailableState title="No sources or citations">Source retrieval and citation generation are not implemented yet.</UnavailableState>
-          </div>
+          <EvidenceManager investigationId={investigation.id} />
         )}
 
         {activeTab === 'analysis' && (

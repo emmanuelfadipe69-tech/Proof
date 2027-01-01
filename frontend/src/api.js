@@ -20,7 +20,11 @@ async function request(path, options = {}) {
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = data?.detail;
-    const message = typeof detail === 'string' ? detail : 'The request could not be completed.';
+    const message = typeof detail === 'string'
+      ? detail
+      : Array.isArray(detail)
+        ? detail.map((item) => item.msg).filter(Boolean).join('; ')
+        : 'The request could not be completed.';
     throw new ApiError(message, response.status);
   }
   return data;
@@ -49,4 +53,17 @@ export const api = {
   deleteInvestigation: (id) => request(`/investigations/${id}`, { method: 'DELETE' }),
   listInvestigationNotes: (id) => request(`/investigations/${id}/notes`),
   createInvestigationNote: (id, body) => request(`/investigations/${id}/notes`, jsonOptions('POST', { body })),
+  listEvidence: (investigationId, filters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.search?.trim()) params.set('search', filters.search.trim());
+    if (filters.classification) params.set('classification', filters.classification);
+    if (filters.verificationStatus) params.set('verification_status', filters.verificationStatus);
+    if (filters.sort) params.set('sort', filters.sort);
+    const query = params.toString();
+    return request(`/investigations/${investigationId}/evidence${query ? `?${query}` : ''}`);
+  },
+  getEvidence: (investigationId, evidenceId) => request(`/investigations/${investigationId}/evidence/${evidenceId}`),
+  createEvidence: (investigationId, evidence) => request(`/investigations/${investigationId}/evidence`, jsonOptions('POST', evidence)),
+  updateEvidence: (investigationId, evidenceId, changes) => request(`/investigations/${investigationId}/evidence/${evidenceId}`, jsonOptions('PATCH', changes)),
+  deleteEvidence: (investigationId, evidenceId) => request(`/investigations/${investigationId}/evidence/${evidenceId}`, { method: 'DELETE' }),
 };
