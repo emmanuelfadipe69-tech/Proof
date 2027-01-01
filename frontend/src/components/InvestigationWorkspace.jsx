@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { FileText, Image, Link2, Plus, Search, Send } from 'lucide-react';
+import { File, Plus, Search, Send, Upload, X } from 'lucide-react';
 import { api } from '../api';
 import { submitIntake } from '../services/intakeService';
 import { INVESTIGATION_STATUSES, investigationStatusLabel } from '../utils/investigations';
@@ -14,12 +14,29 @@ const welcomeMessage = {
   text: 'Start with a claim, a URL, or a description of a report. Your submission will be saved as a private investigation. Research has not started yet.',
 };
 
-const attachmentOptions = [
-  { label: 'PDF or document', icon: FileText },
-  { label: 'Image or screenshot', icon: Image },
-  { label: 'Text file', icon: FileText },
-  { label: 'URL', icon: Link2 },
-];
+const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
+const ACCEPTED_ATTACHMENT_EXTENSIONS = ['pdf', 'txt', 'docx', 'png', 'jpg', 'jpeg', 'webp'];
+
+function supportedAttachment(file) {
+  const extension = file.name.split('.').pop()?.toLowerCase();
+  return ACCEPTED_ATTACHMENT_EXTENSIONS.includes(extension) && file.size <= MAX_ATTACHMENT_SIZE;
+}
+
+async function uploadFiles(investigationId, files, onProgress) {
+  const failed = [];
+  let firstError = '';
+  for (const [index, file] of files.entries()) {
+    try {
+      await api.uploadAttachment(investigationId, file, undefined, (percent) => {
+        onProgress?.(index, percent);
+      });
+    } catch (requestError) {
+      failed.push(file);
+      if (!firstError) firstError = requestError.message;
+    }
+  }
+  return { failed, firstError };
+}
 
 export default function InvestigationWorkspace({ user }) {
   const [messages, setMessages] = useState([welcomeMessage]);
@@ -37,6 +54,10 @@ export default function InvestigationWorkspace({ user }) {
   const [historyReload, setHistoryReload] = useState(0);
   const [detailLoading, setDetailLoading] = useState(false);
   const [attachmentOpen, setAttachmentOpen] = useState(false);
+  const [pendingFiles, setPendingFiles] = useState([]);
+  const [pendingInvestmentId, setPendingInvestmentId] = useState(null);
+  const [attachmentStatus, setAttachmentStatus] = useState('');
+  const fileInputRef = useRef(null);
   const [health, setHealth] = useState('checking');
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedId = searchParams.get('investigation');
@@ -126,8 +147,48 @@ export default function InvestigationWorkspace({ user }) {
     refreshHistory();
   }
 
+  function choosePendingFiles(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (!files.length) return;
+    const validFiles = files.filter(supportedAttachment);
+    const invalidFiles = files.filter((file) => !supportedAttachment(file));
+    if (validFiles.length) {
+      setPendingFiles((current) => [...current, ...validFiles]);
+      setPendingInvestmentId(null);
+      setAttachmentStatus('');
+      setAttachmentOpen(false);
+    }
+    if (invalidFiles.length) {
+      setError(`Could not add ${invalidFiles.map((file) => file.name).join(', ')}. Use PDF, TXT, DOCX, PNG, JPG, JPEG, or WEBP files no larger than 10 MB.`);
+    } else {
+      setError('');
+    }
+  }
+
+  async function retryPendingAttachments() {
+    if (!selected || pendingInvestmentId !== selected.id || busy || !pendingFiles.length) return;
+    setBusy(true);
+    setError('');
+    setAttachmentStatus(`Uploading ${pendingFiles.length} pending attachment${pendingFiles.length === 1 ? '' : 's'}…`);
+    const result = await uploadFiles(selected.id, pendingFiles, (index, percent) => {
+      setAttachmentStatus(`Uploading ${pendingFiles[index].name}: ${percent}% transferred…`);
+    });
+    setPendingFiles(result.failed);
+    if (result.failed.length) {
+      setPendingInvestmentId(selected.id);
+      setError(`Investigation saved, but ${result.failed.length} attachment${result.failed.length === 1 ? '' : 's'} could not be uploaded. ${result.firstError}`);
+      setAttachmentStatus('');
+    } else {
+      setPendingInvestmentId(null);
+      setAttachmentStatus('All pending attachments uploaded and saved privately.');
+    }
+    setBusy(false);
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
+    if (busy) return;
     const message = input.trim();
     if (message.length < 10) {
       setError('Enter at least 10 characters so the claim can be saved.');
@@ -135,27 +196,57 @@ export default function InvestigationWorkspace({ user }) {
     }
     setBusy(true);
     setError('');
+    setAttachmentStatus('');
+    let created;
     try {
-      const created = await submitIntake({ message, context });
-      setMessages((current) => [
-        ...current,
-        { id: `user-${created.id}`, role: 'user', text: message },
-        {
-          id: `proof-${created.id}`,
-          role: 'proof',
-          text: `Investigation received. "${created.title}" is saved privately with status "received". The research pipeline is not connected yet, so no evidence or findings have been generated.`,
-        },
-      ]);
-      setSelected(created);
-      setInput('');
-      setContext('');
-      setSearchParams({ investigation: created.id });
-      refreshHistory();
+      created = await submitIntake({ message, context });
     } catch (requestError) {
       setError(requestError.message);
-    } finally {
       setBusy(false);
+      return;
     }
+
+    setMessages((current) => [
+      ...current,
+      { id: `user-${created.id}`, role: 'user', text: message },
+      {
+        id: `proof-${created.id}`,
+        role: 'proof',
+        text: `Investigation received. "${created.title}" is saved privately with status "received". The research pipeline is not connected yet, so no evidence or findings have been generated.`,
+      },
+    ]);
+    setSelected(created);
+    setInput('');
+    setContext('');
+    setSearchParams({ investigation: created.id });
+    refreshHistory();
+
+    if (pendingFiles.length) {
+      setPendingInvestmentId(created.id);
+      setAttachmentStatus(`Uploading ${pendingFiles.length} attachment${pendingFiles.length === 1 ? '' : 's'}…`);
+      const result = await uploadFiles(created.id, pendingFiles, (index, percent) => {
+        setAttachmentStatus(`Uploading ${pendingFiles[index].name}: ${percent}% transferred…`);
+      });
+      setPendingFiles(result.failed);
+      if (result.failed.length) {
+        setError(`Investigation saved, but ${result.failed.length} attachment${result.failed.length === 1 ? '' : 's'} could not be uploaded. ${result.firstError} You can retry from the pending files below.`);
+        setAttachmentStatus('');
+      } else {
+        setPendingInvestmentId(null);
+        setAttachmentStatus('All pending attachments uploaded and saved privately.');
+        setMessages((current) => [
+          ...current,
+          {
+            id: `attachments-${created.id}`,
+            role: 'proof',
+            text: `${pendingFiles.length} attachment${pendingFiles.length === 1 ? ' is' : 's are'} saved privately with this investigation. Uploading a file does not start research or verify its contents.`,
+          },
+        ]);
+      }
+    } else {
+      setPendingInvestmentId(null);
+    }
+    setBusy(false);
   }
 
   function selectInvestigation(id) {
@@ -202,18 +293,27 @@ export default function InvestigationWorkspace({ user }) {
                 aria-haspopup="menu"
                 aria-expanded={attachmentOpen}
                 onClick={() => setAttachmentOpen((current) => !current)}
+                disabled={busy}
               >
                 <Plus size={19} />
               </button>
               {attachmentOpen && (
                 <div className="attachment-menu" role="menu">
                   <p className="attachment-menu-title">Attachments</p>
-                  {attachmentOptions.map(({ label, icon: Icon }) => (
-                    <button type="button" role="menuitem" key={label} disabled>
-                      <Icon size={16} aria-hidden="true" />{label}<span>Unavailable</span>
-                    </button>
-                  ))}
-                  <p className="hint">File uploads are not connected. You can paste a URL or report text into the message.</p>
+                  <button type="button" role="menuitem" onClick={() => fileInputRef.current?.click()} disabled={busy}>
+                    <Upload size={16} aria-hidden="true" />Choose files<span>10 MB max</span>
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    className="sr-only"
+                    type="file"
+                    multiple
+                    accept=".pdf,.txt,.docx,.png,.jpg,.jpeg,.webp"
+                    onChange={choosePendingFiles}
+                    disabled={busy}
+                    tabIndex={-1}
+                  />
+                  <p className="hint">Files upload after a new investigation is saved. Existing files can be managed in the Attachments tab.</p>
                 </div>
               )}
             </div>
@@ -232,6 +332,31 @@ export default function InvestigationWorkspace({ user }) {
               <Send size={18} />
             </button>
           </form>
+          {attachmentStatus && <p className="hint attachment-status" role="status">{attachmentStatus}</p>}
+          {pendingFiles.length > 0 && (
+            <div className="pending-attachments">
+              <p><strong>Pending files</strong></p>
+              <ul>
+                {pendingFiles.map((file, index) => (
+                  <li key={`${file.name}-${file.size}-${index}`}>
+                    <File size={15} aria-hidden="true" />
+                    <span>{file.name}</span>
+                    <button type="button" className="icon-button" aria-label={`Remove ${file.name}`} onClick={() => {
+                      setPendingFiles((current) => current.filter((item, itemIndex) => itemIndex !== index));
+                      setAttachmentStatus('');
+                    }} disabled={busy}>
+                      <X size={14} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {selected && pendingInvestmentId === selected.id && (
+                <button type="button" className="button button-secondary" onClick={retryPendingAttachments} disabled={busy}>
+                  <Upload size={16} aria-hidden="true" />Retry pending uploads
+                </button>
+              )}
+            </div>
+          )}
           <details className="context-details">
             <summary>Add optional context</summary>
             <label htmlFor="intake-context">Context for this investigation</label>

@@ -209,6 +209,21 @@ class EvidenceOut(BaseModel):
     updated_at: datetime
 
 
+class AttachmentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    investigation_id: str
+    original_filename: str
+    extension: str
+    mime_type: str
+    size_bytes: int
+    description: str | None
+    evidence_id: str | None
+    upload_status: str
+    created_at: datetime
+
+
 class SubmissionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

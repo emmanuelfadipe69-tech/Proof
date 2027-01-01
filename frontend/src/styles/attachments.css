@@ -1,0 +1,56 @@
+.attachments-section { display: grid; gap: 1.25rem; min-width: 0; }
+.attachments-heading { align-items: flex-start; }
+.attachments-heading h3 { margin-bottom: 0.35rem; }
+.attachments-heading .hint { display: flex; align-items: flex-start; gap: 0.35rem; max-width: 720px; margin: 0; }
+.attachments-heading .hint svg { flex: 0 0 auto; margin-top: 0.2rem; }
+.attachment-upload-form { display: grid; gap: 1rem; padding: 1rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface-strong); }
+.attachment-upload-form .field { gap: 0.4rem; }
+.attachment-upload-form input[type='file'] { padding: 0.55rem; }
+.attachment-upload-form .button { justify-self: start; }
+.selected-attachment { display: flex; align-items: center; gap: 0.65rem; min-width: 0; padding: 0.65rem 0.75rem; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-surface-soft); }
+.selected-attachment > svg { flex: 0 0 auto; color: var(--color-accent); }
+.selected-attachment > span { display: grid; gap: 0.15rem; min-width: 0; }
+.selected-attachment strong, .selected-attachment small { overflow-wrap: anywhere; }
+.selected-attachment small { color: var(--color-muted); }
+.selected-attachment .icon-button { flex: 0 0 auto; margin-left: auto; }
+.upload-progress { display: grid; gap: 0.4rem; color: var(--color-muted); font-size: 0.85rem; }
+.upload-progress label { color: var(--color-text); font-weight: 700; overflow-wrap: anywhere; }
+.upload-progress progress { width: 100%; height: 0.65rem; accent-color: var(--color-accent); }
+.attachment-list { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.attachment-card { min-width: 0; padding: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-strong); box-shadow: var(--shadow-sm); }
+.attachment-card-header { display: flex; align-items: flex-start; gap: 0.65rem; min-width: 0; }
+.attachment-card-header > div { min-width: 0; flex: 1; }
+.attachment-file-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; background: var(--color-surface-soft); color: var(--color-accent-dark); }
+.attachment-card h4 { margin: 0 0 0.3rem; overflow-wrap: anywhere; font-size: 1rem; }
+.attachment-card-header .hint { margin: 0; overflow-wrap: anywhere; }
+.attachment-card-header .badge { flex: 0 0 auto; }
+.attachment-meta { display: grid; gap: 0.35rem; margin: 0.85rem 0; color: var(--color-muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+.attachment-card-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; }
+.attachment-delete-button { color: #8b2525; }
+.attachment-delete-confirmation { margin-top: 0.85rem; }
+.attachment-status { margin: 0.75rem 0 0; }
+.pending-attachments { display: grid; gap: 0.65rem; margin-top: 0.85rem; padding: 0.75rem; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-surface-soft); }
+.pending-attachments p { margin: 0; }
+.pending-attachments ul { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.pending-attachments li { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+.pending-attachments li > svg { flex: 0 0 auto; color: var(--color-accent); }
+.pending-attachments li > span { min-width: 0; overflow-wrap: anywhere; font-size: 0.85rem; }
+.pending-attachments li .icon-button { flex: 0 0 auto; margin-left: auto; }
+.pending-attachments .button { justify-self: start; }
+
+@media (max-width: 600px) {
+  .attachment-upload-form .button, .attachment-card-actions .button { width: 100%; }
+  .attachment-card-actions { flex-direction: column; }
+  .attachment-card-header { flex-wrap: wrap; }
+  .attachment-card-header .badge { margin-left: 2.65rem; }
+}
+
+@media (max-width: 420px) {
+  .attachment-upload-form { padding: 0.75rem; }
+  .attachment-card { padding: 0.85rem; }
+  .attachment-card-header .badge { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attachment-card, .attachment-upload-form { transition: none; }
+}

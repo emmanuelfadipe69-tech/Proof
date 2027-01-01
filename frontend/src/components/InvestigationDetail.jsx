@@ -4,12 +4,14 @@ import UnavailableState from './UnavailableState';
 import InvestigationManager from './InvestigationManager';
 import InvestigationNotes from './InvestigationNotes';
 import EvidenceManager from './EvidenceManager';
+import AttachmentManager from './AttachmentManager';
 import { formatDateTime } from '../utils/format';
 import { investigationStatusLabel } from '../utils/investigations';
 
 const tabs = [
   { id: 'overview', label: 'Overview' },
   { id: 'evidence', label: 'Evidence and sources' },
+  { id: 'attachments', label: 'Attachments' },
   { id: 'analysis', label: 'Calculations and gaps' },
   { id: 'manage', label: 'Manage' },
   { id: 'notes', label: 'Private notes' },
@@ -102,6 +104,10 @@ export default function InvestigationDetail({ investigation, onUpdated, onDelete
 
         {activeTab === 'evidence' && (
           <EvidenceManager investigationId={investigation.id} />
+        )}
+
+        {activeTab === 'attachments' && (
+          <AttachmentManager investigationId={investigation.id} />
         )}
 
         {activeTab === 'analysis' && (

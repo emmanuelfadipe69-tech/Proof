@@ -9,7 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from .config import settings
 from .db import get_db, init_db
-from .routers import auth, evidence, investigations
+from .routers import attachments, auth, evidence, investigations
 
 
 @asynccontextmanager
@@ -37,6 +37,7 @@ app.add_middleware(
 app.include_router(auth.router, prefix="/api")
 app.include_router(investigations.router, prefix="/api")
 app.include_router(evidence.router, prefix="/api")
+app.include_router(attachments.router, prefix="/api")
 
 
 @app.get("/api/health")

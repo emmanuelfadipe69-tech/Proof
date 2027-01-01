@@ -32,6 +32,67 @@ async function request(path, options = {}) {
 
 const jsonOptions = (method, body) => ({ method, body: JSON.stringify(body) });
 
+function requestErrorMessage(data, fallback = 'The request could not be completed.') {
+  const detail = data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) return detail.map((item) => item.msg).filter(Boolean).join('; ');
+  return fallback;
+}
+
+function uploadAttachmentRequest(investigationId, file, description, onProgress) {
+  const form = new FormData();
+  form.append('file', file);
+  if (description?.trim()) form.append('description', description.trim());
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_URL}/api/investigations/${investigationId}/attachments`);
+    xhr.withCredentials = true;
+    xhr.responseType = 'json';
+    xhr.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable && event.total > 0 && onProgress) {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
+    });
+    xhr.addEventListener('load', () => {
+      const data = xhr.response;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data);
+        return;
+      }
+      reject(new ApiError(requestErrorMessage(data), xhr.status));
+    });
+    xhr.addEventListener('error', () => {
+      reject(new ApiError('The upload could not reach the server.', 0));
+    });
+    xhr.addEventListener('abort', () => {
+      reject(new ApiError('The upload was cancelled.', 0));
+    });
+    xhr.send(form);
+  });
+}
+
+async function downloadAttachmentRequest(investigationId, attachmentId) {
+  const response = await fetch(
+    `${API_URL}/api/investigations/${investigationId}/attachments/${attachmentId}/download`,
+    { credentials: 'include' },
+  );
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new ApiError(requestErrorMessage(data), response.status);
+  }
+  const disposition = response.headers.get('Content-Disposition') || '';
+  const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  const plainName = disposition.match(/filename="([^"]+)"/i)?.[1];
+  let filename = 'attachment';
+  if (encodedName) {
+    try { filename = decodeURIComponent(encodedName); } catch { filename = plainName || filename; }
+  } else if (plainName) {
+    filename = plainName;
+  }
+  return { blob: await response.blob(), filename };
+}
+
 export const api = {
   health: () => request('/health'),
   me: () => request('/auth/me'),
@@ -66,4 +127,9 @@ export const api = {
   createEvidence: (investigationId, evidence) => request(`/investigations/${investigationId}/evidence`, jsonOptions('POST', evidence)),
   updateEvidence: (investigationId, evidenceId, changes) => request(`/investigations/${investigationId}/evidence/${evidenceId}`, jsonOptions('PATCH', changes)),
   deleteEvidence: (investigationId, evidenceId) => request(`/investigations/${investigationId}/evidence/${evidenceId}`, { method: 'DELETE' }),
+  listAttachments: (investigationId) => request(`/investigations/${investigationId}/attachments`),
+  getAttachment: (investigationId, attachmentId) => request(`/investigations/${investigationId}/attachments/${attachmentId}`),
+  uploadAttachment: (investigationId, file, description, onProgress) => uploadAttachmentRequest(investigationId, file, description, onProgress),
+  downloadAttachment: (investigationId, attachmentId) => downloadAttachmentRequest(investigationId, attachmentId),
+  deleteAttachment: (investigationId, attachmentId) => request(`/investigations/${investigationId}/attachments/${attachmentId}`, { method: 'DELETE' }),
 };

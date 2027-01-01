@@ -1,4 +1,6 @@
 import hashlib
+import tempfile
+from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -7,7 +9,12 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import get_current_user
-from ..models import Investigation, InvestigationNote, Submission, User, utcnow
+from ..models import Attachment, Investigation, InvestigationNote, Submission, User, utcnow
+from ..storage_service import (
+    StorageConfigurationError,
+    StorageServiceError,
+    get_storage_service,
+)
 from ..schemas import (
     InvestigationCreate,
     InvestigationOut,
@@ -158,15 +165,76 @@ def update_investigation_status(
     return investigation_out(investigation)
 
 
+def _restore_attachment_backups(storage, backups: list[tuple[str, Path, str]]) -> bool:
+    failed = False
+    for storage_path, backup_path, mime_type in backups:
+        try:
+            storage.upload(
+                storage_path, backup_path.read_bytes(), mime_type, upsert=True
+            )
+        except (OSError, StorageServiceError):
+            failed = True
+    return failed
+
+
 @router.delete("/{investigation_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_investigation(
     investigation_id: str,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
+    storage=Depends(get_storage_service),
 ) -> Response:
     investigation = get_owned_investigation(investigation_id, db, user)
-    db.delete(investigation)
-    db.commit()
+    attachments = db.scalars(
+        select(Attachment).where(Attachment.investigation_id == investigation.id)
+    ).all()
+    if not attachments:
+        db.delete(investigation)
+        db.commit()
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+    with tempfile.TemporaryDirectory() as directory:
+        backups: list[tuple[str, Path, str]] = []
+        delete_attempted = False
+        try:
+            for attachment in attachments:
+                content = storage.download(attachment.storage_path)
+                backup_path = Path(directory) / attachment.id
+                backup_path.write_bytes(content)
+                backups.append(
+                    (attachment.storage_path, backup_path, attachment.mime_type)
+                )
+            delete_attempted = True
+            storage.delete_many([attachment.storage_path for attachment in attachments])
+            db.delete(investigation)
+            db.commit()
+        except StorageServiceError as error:
+            db.rollback()
+            restore_failed = delete_attempted and _restore_attachment_backups(
+                storage, backups
+            )
+            if isinstance(error, StorageConfigurationError):
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Attachment storage is not configured",
+                ) from error
+            detail = "Attachment storage could not complete the investigation deletion"
+            if restore_failed:
+                detail += "; storage consistency may need review"
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY, detail=detail
+            ) from error
+        except Exception as error:
+            db.rollback()
+            restore_failed = delete_attempted and _restore_attachment_backups(
+                storage, backups
+            )
+            detail = "Investigation could not be deleted"
+            if restore_failed:
+                detail += "; storage consistency may need review"
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=detail
+            ) from error
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

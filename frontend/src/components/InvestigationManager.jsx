@@ -172,7 +172,7 @@ export default function InvestigationManager({ investigation, onUpdated, onDelet
 
       <section className="detail-section danger-zone" aria-labelledby="delete-title">
         <h3 id="delete-title">Delete investigation</h3>
-        <p className="hint">Deletion permanently removes the investigation and its private notes.</p>
+        <p className="hint">Deletion permanently removes the investigation, its private notes, evidence, and stored attachments.</p>
         {!confirmDelete ? (
           <button type="button" className="button button-danger" onClick={() => setConfirmDelete(true)}>
             <Trash2 size={17} aria-hidden="true" />
