@@ -24,8 +24,8 @@ app.add_middleware(
     secret_key=settings.secret_key,
     session_cookie="proof_session",
     max_age=14 * 24 * 60 * 60,
-    same_site="lax",
-    https_only=settings.session_https_only,
+    same_site="none",
+    https_only=True,
 )
 app.add_middleware(
     CORSMiddleware,
