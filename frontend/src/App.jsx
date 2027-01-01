@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { api } from './api';
 import AccountPage from './components/AccountPage';
+import AtmosphereBackground from './components/AtmosphereBackground';
 import AuthPanel from './components/AuthPanel';
 import ExplorePage from './components/ExplorePage';
 import ImplorePublic from './components/ImplorePublic';
 import InvestigationWorkspace from './components/InvestigationWorkspace';
 import Navigation from './components/Navigation';
-
-const backgroundUrl = import.meta.env.VITE_PROOF_BACKGROUND_URL?.trim();
 
 function PageLoading() {
   return <main className="page route-content" role="status">Checking your account…</main>;
@@ -64,7 +63,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {backgroundUrl && <img className="proof-background" src={backgroundUrl} alt="" aria-hidden="true" />}
+      <AtmosphereBackground />
       <Navigation user={user} onLogout={handleLogout} />
       {error && <div className="page global-error" role="alert">{error}</div>}
       <Routes>
