@@ -5,6 +5,7 @@ import AccountPage from './components/AccountPage';
 import AtmosphereBackground from './components/AtmosphereBackground';
 import AuthPanel from './components/AuthPanel';
 import ExplorePage from './components/ExplorePage';
+import ShowcaseReportPage from './components/ShowcaseReportPage';
 import ImplorePublic from './components/ImplorePublic';
 import InvestigationWorkspace from './components/InvestigationWorkspace';
 import Navigation from './components/Navigation';
@@ -69,6 +70,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/explore" replace />} />
         <Route path="/explore" element={<ExplorePage />} />
+        <Route path="/explore/:slug" element={<ShowcaseReportPage />} />
         <Route
           path="/implore"
           element={checking ? <PageLoading /> : user ? <InvestigationWorkspace user={user} /> : <ImplorePublic onAuthenticated={handleAuthenticated} />}
