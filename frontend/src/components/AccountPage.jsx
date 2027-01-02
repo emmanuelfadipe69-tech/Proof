@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { api } from '../api';
 import InvestigationCard from './InvestigationCard';
+import ProviderStatusPanel from './ProviderStatusPanel';
 import UnavailableState from './UnavailableState';
 
 export default function AccountPage({ user, onLogout }) {
@@ -76,6 +77,8 @@ export default function AccountPage({ user, onLogout }) {
           <UnavailableState title="Privacy controls are not connected">Public disclosure and document-sharing permissions require backend implementation.</UnavailableState>
         </section>
       </div>
+
+      <ProviderStatusPanel />
 
       <section className="panel account-history" id="history" aria-labelledby="account-history-title">
         <div className="section-heading">

@@ -19,13 +19,7 @@ async function request(path, options = {}) {
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    const detail = data?.detail;
-    const message = typeof detail === 'string'
-      ? detail
-      : Array.isArray(detail)
-        ? detail.map((item) => item.msg).filter(Boolean).join('; ')
-        : 'The request could not be completed.';
-    throw new ApiError(message, response.status);
+    throw new ApiError(requestErrorMessage(data), response.status);
   }
   return data;
 }
@@ -36,6 +30,7 @@ function requestErrorMessage(data, fallback = 'The request could not be complete
   const detail = data?.detail;
   if (typeof detail === 'string') return detail;
   if (Array.isArray(detail)) return detail.map((item) => item.msg).filter(Boolean).join('; ');
+  if (detail && typeof detail.message === 'string') return detail.message;
   return fallback;
 }
 
@@ -95,6 +90,8 @@ async function downloadAttachmentRequest(investigationId, attachmentId) {
 
 export const api = {
   health: () => request('/health'),
+  listProviderStatus: () => request('/ai/providers/status'),
+  testProvider: (provider) => request(`/ai/providers/${provider}/test`, { method: 'POST' }),
   me: () => request('/auth/me'),
   register: (credentials) => request('/auth/register', jsonOptions('POST', credentials)),
   login: (credentials) => request('/auth/login', jsonOptions('POST', credentials)),

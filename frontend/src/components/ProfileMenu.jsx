@@ -66,6 +66,7 @@ export default function ProfileMenu({ user, onLogout }) {
               <Link to="/account#usage" role="menuitem"><BarChart3 size={16} />Usage and research credits</Link>
               <Link to="/account#history" role="menuitem"><History size={16} />Investigation history</Link>
               <Link to="/account#settings" role="menuitem"><Settings size={16} />Settings</Link>
+              <Link to="/account#providers" role="menuitem"><Settings size={16} />AI providers</Link>
               <Link to="/account#privacy" role="menuitem"><Shield size={16} />Privacy</Link>
               <div className="dropdown-divider" />
               <button type="button" role="menuitem" onClick={onLogout}><LogOut size={16} />Sign out</button>

@@ -1,0 +1,44 @@
+.account-providers { margin-top: 1.25rem; }
+.provider-heading { align-items: flex-start; }
+.provider-heading h2 { margin-bottom: 0; }
+.provider-refresh { flex: 0 0 auto; }
+.provider-intro { max-width: 760px; margin-bottom: 1rem; }
+.provider-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.provider-card { min-width: 0; padding: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-soft); }
+.provider-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.provider-card h3 { margin: 0 0 0.25rem; }
+.provider-model { margin: 0; overflow-wrap: anywhere; }
+.provider-status { flex: 0 0 auto; max-width: 100%; text-align: center; }
+.provider-status-connected { background: #dff3e7; color: #176b3a; }
+.provider-status-ready { background: #dcecfb; color: var(--color-accent-dark); }
+.provider-status-not_configured, .provider-status-missing_credentials, .provider-status-disabled { background: #eef1f5; color: #4c5d70; }
+.provider-status-not_eligible, .provider-status-rate_limited, .provider-status-quota_exceeded { background: #fff0d5; color: #7a4b00; }
+.provider-status-authentication_failed, .provider-status-unavailable, .provider-status-invalid_response { background: #fbe4e4; color: #8b2424; }
+.provider-message { margin: 0.85rem 0 0.5rem; font-size: 0.9rem; }
+.provider-checked { margin: 0 0 0.5rem; }
+.provider-error { margin: 0.65rem 0 0; overflow-wrap: anywhere; }
+.provider-success { margin: 0.65rem 0 0; color: #176b3a; font-size: 0.88rem; }
+.provider-test { width: 100%; margin-top: 0.85rem; }
+.provider-admin-hint { margin: 0.85rem 0 0; }
+.provider-footnote { margin: 1rem 0 0; }
+.provider-spin { animation: provider-spin 900ms linear infinite; }
+@keyframes provider-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 1000px) {
+  .provider-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  .provider-list { grid-template-columns: 1fr; }
+  .provider-heading { flex-direction: column; }
+  .provider-refresh { width: 100%; }
+}
+
+@media (max-width: 480px) {
+  .provider-card-header { flex-direction: column; gap: 0.5rem; }
+  .provider-status { align-self: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .provider-spin { animation: none; }
+}

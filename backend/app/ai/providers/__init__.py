@@ -1,0 +1,1 @@
+"""Independent official-provider adapters."""
